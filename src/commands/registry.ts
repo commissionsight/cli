@@ -20,6 +20,7 @@ import { rateCommands } from './rate.js';
 import { webhookCommands } from './webhook.js';
 import { billingCommands } from './billing.js';
 import { adminCommands } from './admin.js';
+import { completionCommands } from './completion.js';
 
 let TABLE: Cmd[] | null = null;
 
@@ -43,7 +44,7 @@ export function getCommandTable(): Cmd[] {
     table.push(...webhookCommands());
     table.push(...billingCommands());
     table.push(...adminCommands());
-    // Later phases append: completion.
+    table.push(...completionCommands(() => getCommandTable()));
     TABLE = table;
   }
   return TABLE;
