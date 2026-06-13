@@ -14,6 +14,7 @@ import { CommissionSightClient } from '@commissionsight/sdk';
 import type { Globals, RunCtx } from './types.js';
 import type { IO } from './io.js';
 import { UsageError } from './errors.js';
+import { activeContext } from './config/store.js';
 
 export const DEFAULT_BASE_URL = 'https://api.commissionsight.com/v1';
 
@@ -23,14 +24,27 @@ export interface ConfigResolution {
   token?: string;
 }
 
-/** Pluggable config reader; Phase 2 supplies the real one. */
-let configResolver: (globals: Globals, io: IO) => ConfigResolution = () => ({});
-
-export function setConfigResolver(fn: (globals: Globals, io: IO) => ConfigResolution): void {
-  configResolver = fn;
+/** Read base URL + token from the active config context. */
+function configResolver(globals: Globals, io: IO): ConfigResolution {
+  const { context } = activeContext(io, globals.context);
+  if (!context) return {};
+  return {
+    ...(context.baseUrl ? { baseUrl: context.baseUrl } : {}),
+    ...(context.token ? { token: context.token } : {}),
+  };
 }
 
 export function resolveToken(globals: Globals, io: IO): string | undefined {
+  // Explicit sources (flag > file > stdin > env) win; else the config context.
+  return resolveExplicitToken(globals, io) ?? configResolver(globals, io).token;
+}
+
+/**
+ * Resolve a token from explicit sources only (flag > file > stdin > env),
+ * ignoring the config file. Used by `auth login` to capture the token being
+ * stored without re-reading stdin via the general resolver.
+ */
+export function resolveExplicitToken(globals: Globals, io: IO): string | undefined {
   if (globals.token) return globals.token;
   if (globals.tokenFile) {
     try {
@@ -41,15 +55,22 @@ export function resolveToken(globals: Globals, io: IO): string | undefined {
   }
   if (globals.tokenStdin) {
     try {
-      // fd 0 — synchronous read of piped stdin.
       return readFileSync(0, 'utf8').trim();
     } catch {
       throw new UsageError('could not read token from stdin');
     }
   }
   const envTok = io.env['COMMISSIONSIGHT_TOKEN'];
-  if (envTok) return envTok.trim();
-  return configResolver(globals, io).token;
+  return envTok ? envTok.trim() : undefined;
+}
+
+/** Build a client for an explicit base URL + token (verification flows). */
+export function clientFor(baseUrl: string, token: string | undefined, io: IO): CommissionSightClient {
+  return new CommissionSightClient({
+    baseUrl,
+    ...(token ? { token } : {}),
+    ...(io.fetch ? { fetch: io.fetch } : {}),
+  });
 }
 
 export function resolveBaseUrl(globals: Globals, io: IO): string {

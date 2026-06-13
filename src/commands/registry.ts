@@ -4,6 +4,9 @@
  */
 import type { Cmd } from '../types.js';
 import { metaCommands } from './meta.js';
+import { sessionCommands } from './session.js';
+import { authCommands } from './auth.js';
+import { contextCommands } from './context.js';
 
 let TABLE: Cmd[] | null = null;
 
@@ -11,9 +14,11 @@ export function getCommandTable(): Cmd[] {
   if (!TABLE) {
     const table: Cmd[] = [];
     table.push(...metaCommands(() => getCommandTable()));
-    // Later phases append: auth, context, whoami, health, workspace, carrier,
-    // upload, file, job, member, policy, team, audit, report, rate, webhook,
-    // billing, admin, completion.
+    table.push(...sessionCommands());
+    table.push(...authCommands());
+    table.push(...contextCommands());
+    // Later phases append: workspace, carrier, upload, file, job, member,
+    // policy, team, audit, report, rate, webhook, billing, admin, completion.
     TABLE = table;
   }
   return TABLE;
