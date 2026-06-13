@@ -95,6 +95,26 @@ export function toCSV(rows: Record<string, unknown>[], columns?: readonly string
   return lines.join('\r\n') + '\r\n';
 }
 
+/**
+ * Emit CSV to a file (when `outPath` is set) or to stdout. Returns a short
+ * status object for the command to surface. Keeps stdout CSV-only in --csv mode.
+ */
+export function emitCSV(
+  io: { stdout(s: string): void },
+  rows: Record<string, unknown>[],
+  columns: readonly string[] | undefined,
+  outPath: string | undefined,
+  writeFile: (path: string, data: string) => void,
+): { rows: number; out: string } {
+  const csv = toCSV(rows, columns);
+  if (outPath) {
+    writeFile(outPath, csv);
+    return { rows: rows.length, out: outPath };
+  }
+  io.stdout(csv);
+  return { rows: rows.length, out: '(stdout)' };
+}
+
 function unionKeys(rows: Record<string, unknown>[]): string[] {
   const seen: string[] = [];
   const set = new Set<string>();

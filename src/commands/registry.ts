@@ -7,6 +7,9 @@ import { metaCommands } from './meta.js';
 import { sessionCommands } from './session.js';
 import { authCommands } from './auth.js';
 import { contextCommands } from './context.js';
+import { workspaceCommands } from './workspace.js';
+import { carrierCommands } from './carrier.js';
+import { uploadCommands } from './upload.js';
 
 let TABLE: Cmd[] | null = null;
 
@@ -17,8 +20,11 @@ export function getCommandTable(): Cmd[] {
     table.push(...sessionCommands());
     table.push(...authCommands());
     table.push(...contextCommands());
-    // Later phases append: workspace, carrier, upload, file, job, member,
-    // policy, team, audit, report, rate, webhook, billing, admin, completion.
+    table.push(...workspaceCommands());
+    table.push(...carrierCommands());
+    table.push(...uploadCommands());
+    // Later phases append: file, job, member, policy, team, audit, report,
+    // rate, webhook, billing, admin, completion.
     TABLE = table;
   }
   return TABLE;

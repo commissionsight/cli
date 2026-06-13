@@ -40,14 +40,14 @@ function looksLikeId(ref: string): boolean {
   return /_/.test(ref) && /^[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9]{6,}$/.test(ref);
 }
 
-export async function resolveCarrier(ctx: RunCtx, ref: string): Promise<string> {
+export async function resolveCarrierEntry(ctx: RunCtx, ref: string): Promise<Carrier> {
   const carriers = await carriersCached(ctx);
   const byId = carriers.find((c) => c.id === ref);
-  if (byId) return byId.id;
+  if (byId) return byId;
 
   const lower = ref.toLowerCase();
   const bySlug = carriers.filter((c) => c.slug.toLowerCase() === lower);
-  if (bySlug.length === 1) return bySlug[0]!.id;
+  if (bySlug.length === 1) return bySlug[0]!;
   if (bySlug.length > 1) {
     throw new UsageError(
       `ambiguous carrier slug "${ref}"`,
@@ -55,7 +55,7 @@ export async function resolveCarrier(ctx: RunCtx, ref: string): Promise<string> 
     );
   }
   const byName = carriers.filter((c) => c.name.toLowerCase() === lower);
-  if (byName.length === 1) return byName[0]!.id;
+  if (byName.length === 1) return byName[0]!;
   if (byName.length > 1) {
     throw new UsageError(
       `ambiguous carrier name "${ref}"`,
@@ -64,11 +64,15 @@ export async function resolveCarrier(ctx: RunCtx, ref: string): Promise<string> 
   }
 
   // Unknown but id-shaped → pass through and let the API validate.
-  if (looksLikeId(ref)) return ref;
+  if (looksLikeId(ref)) return { id: ref, name: ref, slug: ref };
   throw new CliError(
     `carrier not found: ${ref} (known: ${carriers.map((c) => c.slug).join(', ') || 'none'})`,
     EXIT.NOTFOUND,
   );
+}
+
+export async function resolveCarrier(ctx: RunCtx, ref: string): Promise<string> {
+  return (await resolveCarrierEntry(ctx, ref)).id;
 }
 
 /**
