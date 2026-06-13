@@ -1,0 +1,53 @@
+{
+  "name": "@commissionsight/cli",
+  "version": "0.1.0",
+  "description": "Command-line interface for the CommissionSight API — auth, workspaces, and statement uploads for any carrier and period.",
+  "keywords": [
+    "commissionsight",
+    "cli",
+    "commission",
+    "insurance",
+    "carrier",
+    "statements",
+    "upload"
+  ],
+  "license": "MIT",
+  "author": "CommissionSight",
+  "type": "module",
+  "bin": {
+    "cs": "bin/cs.mjs",
+    "commissionsight": "bin/cs.mjs"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/main.d.ts",
+      "import": "./dist/main.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "prepublishOnly": "bun run build"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@commissionsight/sdk": "^2.2.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0",
+    "@types/bun": "^1.1.0"
+  }
+}

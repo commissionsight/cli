@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.tgz
+.sdk-inspect/
+*.log
+.DS_Store
+coverage/
