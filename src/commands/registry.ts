@@ -10,6 +10,7 @@ import { contextCommands } from './context.js';
 import { workspaceCommands } from './workspace.js';
 import { carrierCommands } from './carrier.js';
 import { uploadCommands } from './upload.js';
+import { batchCommands } from './batch.js';
 
 let TABLE: Cmd[] | null = null;
 
@@ -23,6 +24,7 @@ export function getCommandTable(): Cmd[] {
     table.push(...workspaceCommands());
     table.push(...carrierCommands());
     table.push(...uploadCommands());
+    table.push(...batchCommands());
     // Later phases append: file, job, member, policy, team, audit, report,
     // rate, webhook, billing, admin, completion.
     TABLE = table;
