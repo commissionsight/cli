@@ -11,6 +11,14 @@ import { workspaceCommands } from './workspace.js';
 import { carrierCommands } from './carrier.js';
 import { uploadCommands } from './upload.js';
 import { batchCommands } from './batch.js';
+import { fileCommands } from './file.js';
+import { jobCommands } from './job.js';
+import { memberCommands } from './member.js';
+import { teamCommands } from './team.js';
+import { reportCommands } from './report.js';
+import { rateCommands } from './rate.js';
+import { webhookCommands } from './webhook.js';
+import { billingCommands } from './billing.js';
 
 let TABLE: Cmd[] | null = null;
 
@@ -25,8 +33,15 @@ export function getCommandTable(): Cmd[] {
     table.push(...carrierCommands());
     table.push(...uploadCommands());
     table.push(...batchCommands());
-    // Later phases append: file, job, member, policy, team, audit, report,
-    // rate, webhook, billing, admin, completion.
+    table.push(...fileCommands());
+    table.push(...jobCommands());
+    table.push(...memberCommands());
+    table.push(...teamCommands());
+    table.push(...reportCommands());
+    table.push(...rateCommands());
+    table.push(...webhookCommands());
+    table.push(...billingCommands());
+    // Later phases append: admin, completion.
     TABLE = table;
   }
   return TABLE;
