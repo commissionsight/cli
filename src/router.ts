@@ -105,9 +105,12 @@ export async function run(argv: string[], opts: RunOptions = {}): Promise<number
 
   // No command resolved.
   if (!match) {
-    const wantsHelp = hasFlag(argv, 'help', 'h') || argv.length === 0 || words.length === 0;
-    if (wantsHelp && (argv.length === 0 || hasFlag(argv, 'help', 'h'))) {
-      renderTopHelp(io, table);
+    const noArgs = argv.length === 0;
+    const wantsHelp = hasFlag(argv, 'help', 'h') || noArgs || words.length === 0;
+    if (wantsHelp && (noArgs || hasFlag(argv, 'help', 'h'))) {
+      // No-args invocation leads with the AI-agent prompt (the first touchpoint
+      // for a harness discovering the `cs` binary).
+      renderTopHelp(io, table, { agent: noArgs });
       return EXIT.OK;
     }
     // Unknown command word(s).

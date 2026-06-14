@@ -1,6 +1,6 @@
 {
   "name": "@commissionsight/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Command-line interface for the CommissionSight API — auth, workspaces, and statement uploads for any carrier and period.",
   "keywords": [
     "commissionsight",

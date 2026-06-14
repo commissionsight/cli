@@ -41,7 +41,9 @@ cs upload batch ./statements --workspace "Main Book" --wait --report ./ingest.js
 ## Using this CLI from an AI agent (Claude Code, etc.)
 
 This section is the contract an autonomous agent should rely on. Everything here
-is stable and machine-checkable.
+is stable and machine-checkable. (Running `cs` with **no arguments** prints a
+condensed version of this guidance, so a harness that discovers the binary is
+onboarded immediately.)
 
 ### 1. Discover the surface programmatically — don't guess
 

@@ -14,8 +14,39 @@ function optLine(name: string, spec: OptSpec): string {
   return `  ${flag.padEnd(30)}${spec.desc}${choices}`;
 }
 
-export function renderTopHelp(io: IO, table: Cmd[]): void {
+/**
+ * The agent prompt shown when `cs` is run with no args — the first thing an AI
+ * harness (Claude Code, Codex, Copilot, …) sees. Tells it exactly how to drive
+ * the CLI: discover via `cs schema --json`, then parse the --json envelope and
+ * branch on exit codes. Kept plain-text so it is safe to capture/parse.
+ */
+export function renderAgentBanner(io: IO): void {
+  io.stdout(
+    [
+      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
+      'AI agents (Claude Code, Codex, Copilot, Cursor): drive this CLI like so.',
+      '',
+      '1. Discover everything — run:  cs schema --json',
+      '   → the full command/flag tree (every command, arg, option) as JSON.',
+      '2. Add --json to every command. stdout is exactly ONE envelope:',
+      '     success → {"ok":true,"data":…}',
+      '     failure → {"ok":false,"error":{"status","code","message"}}',
+      '   All logs/progress go to stderr, so parse stdout directly.',
+      '3. Branch on exit codes — they are stable:',
+      '     0 ok · 2 usage · 3 auth · 4 not-found · 5 conflict (retry --replace)',
+      '     6 validation · 7 rate-limited · 124 timeout',
+      '4. Auth non-interactively: export COMMISSIONSIGHT_TOKEN, or',
+      '     printf %s "$TOKEN" | cs auth login --token-stdin',
+      '5. Destructive commands need --yes. Uploads are idempotent — safe to retry.',
+      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
+      '',
+    ].join('\n'),
+  );
+}
+
+export function renderTopHelp(io: IO, table: Cmd[], opts: { agent?: boolean } = {}): void {
   io.stdout(`cs ${cliVersion()} — CommissionSight CLI\n\n`);
+  if (opts.agent) renderAgentBanner(io);
   io.stdout('Usage: cs <command> [subcommand] [args] [flags]\n\n');
 
   // Group by top-level segment.
