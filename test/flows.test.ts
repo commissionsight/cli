@@ -113,4 +113,23 @@ describe('Flow 3 — schema discovery', () => {
     expect(names).toContain('workspace create');
     expect(names).toContain('admin metrics');
   });
+
+  test('schema embeds the full usage contract (one call onboards an agent)', async () => {
+    const r = await runCli(['schema', '--json']);
+    const doc = (r.json() as { data: { conventions: Record<string, unknown> } }).data;
+    const c = doc.conventions as {
+      envelope: { success: string; error: string; stdout: string };
+      exitCodes: Record<string, string>;
+      errorFields: string[];
+      auth: string;
+      idempotency: string;
+    };
+    expect(c.envelope.success).toContain('"ok":true');
+    expect(c.envelope.error).toContain('retriable');
+    expect(c.exitCodes['5']).toContain('--replace');
+    expect(c.exitCodes['124']).toContain('timeout');
+    expect(c.errorFields).toEqual(['status', 'code', 'message', 'hint', 'retriable', 'body']);
+    expect(c.auth).toContain('COMMISSIONSIGHT_TOKEN');
+    expect(c.idempotency).toContain('resumable');
+  });
 });

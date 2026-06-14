@@ -51,9 +51,12 @@ onboarded immediately.)
 cs schema --json
 ```
 
-Returns the **entire** command/flag tree as JSON: every command, its positional
-args (with `required`/`variadic`), and every option (`type`, `short`, `desc`,
-`choices`, `default`). Parse this instead of memorizing commands. Shape:
+Returns the **entire** command/flag tree as JSON **plus a `conventions` block**
+(the envelope shape, exit-code table, error fields, auth, idempotency, and
+pagination rules) — so a single call fully onboards an agent. It contains every
+command, its positional args (with `required`/`variadic`), and every option
+(`type`, `short`, `desc`, `choices`, `default`). Parse this instead of memorizing
+commands. Shape:
 
 ```json
 {
@@ -92,8 +95,11 @@ safely `JSON.parse(stdout)` without stripping anything.
   ```
 
 `error.code` is a stable slug derived from the API's problem+json body
-(`period_exists`, `already_retracted`, …) or `null`. Branch on `error.code` /
-`error.status`, not on `message` text.
+(`period_exists`, `already_retracted`, …) or `null`. The error object also carries
+a machine-readable **`hint`** (the recovery action, e.g. "re-run with --replace")
+and **`retriable`** (true for rate-limits/timeouts/5xx) — so an agent can recover
+without parsing `message` text. Branch on `error.code` / `error.status` /
+`error.retriable`.
 
 ### 3. Use exit codes for control flow
 

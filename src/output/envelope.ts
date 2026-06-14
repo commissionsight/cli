@@ -2,7 +2,7 @@
  * The stable JSON envelope (plan §5.1) and the error-shaping helpers.
  * Success → { ok: true, data }. Failure → { ok: false, error }.
  */
-import { ApiError, UsageError, exitCodeFor } from '../errors.js';
+import { ApiError, UsageError, TimeoutError, exitCodeFor } from '../errors.js';
 
 export interface OkEnvelope {
   ok: true;
@@ -15,6 +15,10 @@ export interface ErrEnvelope {
     status: number;
     code: string | null;
     message: string;
+    /** Actionable next step an agent can act on without parsing `message`. */
+    hint?: string;
+    /** True when retrying the same call may succeed (rate limit, timeout, 5xx). */
+    retriable: boolean;
     body?: unknown;
   };
 }
@@ -49,16 +53,56 @@ function slug(s: string): string {
     .replace(/^_+|_+$/g, '');
 }
 
+/**
+ * Compute an actionable hint + retriability from an API status (+ derived code),
+ * so an agent can recover without parsing the human message.
+ */
+export function errorMeta(status: number, code: string | null): { hint?: string; retriable: boolean } {
+  if (status === 409 && code === 'period_exists') {
+    return { hint: 're-run with --replace to overwrite this carrier+period', retriable: false };
+  }
+  if (status === 409 && code === 'already_retracted') {
+    return { hint: 'this carrier+period was already retracted/replaced; no action needed', retriable: false };
+  }
+  if (status === 409) return { hint: 'resource conflict; inspect error.body', retriable: false };
+  if (status === 401 || status === 403) {
+    return { hint: 'authenticate: set COMMISSIONSIGHT_TOKEN or run `cs auth login --token-stdin`', retriable: false };
+  }
+  if (status === 404) return { hint: 'not found; verify the id/ref exists', retriable: false };
+  if (status === 400 || status === 422) {
+    return { hint: 'inputs rejected; read error.body for field-level errors', retriable: false };
+  }
+  if (status === 429) return { hint: 'rate limited; back off and retry', retriable: true };
+  if (status >= 500) return { hint: 'server error; retry shortly', retriable: true };
+  return { retriable: false };
+}
+
 /** Shape any thrown value into the error envelope. */
 export function errEnvelope(err: unknown): ErrEnvelope {
   if (err instanceof ApiError) {
+    const code = deriveCode(err.body);
+    const { hint, retriable } = errorMeta(err.status, code);
     return {
       ok: false,
       error: {
         status: err.status,
-        code: deriveCode(err.body),
+        code,
         message: err.message,
+        ...(hint ? { hint } : {}),
+        retriable,
         body: err.body,
+      },
+    };
+  }
+  if (err instanceof TimeoutError) {
+    return {
+      ok: false,
+      error: {
+        status: 0,
+        code: 'timeout',
+        message: err.message,
+        hint: 'raise --timeout, or poll again with `cs job wait <jobId>`',
+        retriable: true,
       },
     };
   }
@@ -69,6 +113,8 @@ export function errEnvelope(err: unknown): ErrEnvelope {
         status: 0,
         code: 'usage_error',
         message: err.message,
+        hint: 'fix the invocation; run `cs <command> --help` or `cs schema --json`',
+        retriable: false,
         ...(err.candidates ? { body: { candidates: err.candidates } } : {}),
       },
     };
@@ -78,7 +124,7 @@ export function errEnvelope(err: unknown): ErrEnvelope {
     err instanceof Error && err.name && err.name !== 'Error'
       ? slug(err.name)
       : null;
-  return { ok: false, error: { status: 0, code, message } };
+  return { ok: false, error: { status: 0, code, message, retriable: false } };
 }
 
 /** Convenience: the exit code that pairs with a thrown value. */

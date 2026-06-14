@@ -23,12 +23,53 @@ export interface SchemaCommand {
   options: SchemaOption[];
 }
 
+export interface SchemaConventions {
+  /** The stable output envelope (plan §5.1). */
+  envelope: {
+    success: string;
+    error: string;
+    stdout: string;
+  };
+  /** ApiError.status → exit-code semantics (plan §5.2). */
+  exitCodes: Record<string, string>;
+  /** Fields present on a failure envelope's `error` object. */
+  errorFields: string[];
+  auth: string;
+  idempotency: string;
+  pagination: string;
+}
+
 export interface SchemaDoc {
   name: string;
   version: string;
+  /** Machine-readable usage contract so one `cs schema --json` call is enough. */
+  conventions: SchemaConventions;
   globalOptions: SchemaOption[];
   commands: SchemaCommand[];
 }
+
+export const CONVENTIONS: SchemaConventions = {
+  envelope: {
+    success: '{"ok":true,"data":<result>}',
+    error: '{"ok":false,"error":{"status":<int>,"code":<string|null>,"message":<string>,"hint":<string?>,"retriable":<bool>,"body":<any?>}}',
+    stdout: 'With --json, stdout carries exactly one envelope; all logs/progress go to stderr.',
+  },
+  exitCodes: {
+    '0': 'success',
+    '1': 'unexpected/internal error (includes a job that finished failed)',
+    '2': 'usage error (bad flags/args)',
+    '3': 'auth error (401/403)',
+    '4': 'not found (404)',
+    '5': 'conflict (409) — e.g. period_exists; retry with --replace',
+    '6': 'validation/unprocessable (400/422)',
+    '7': 'rate limited (429) — retriable',
+    '124': 'timeout (--wait exceeded --timeout) — retriable',
+  },
+  errorFields: ['status', 'code', 'message', 'hint', 'retriable', 'body'],
+  auth: 'Set COMMISSIONSIGHT_TOKEN, or pipe a token via `cs auth login --token-stdin`. --token-file/--token also work; --token is discouraged (shell history).',
+  idempotency: 'cs upload / cs upload batch derive a stable idempotency key per file; re-running is safe and resumable (existing carrier+periods come back as skipped).',
+  pagination: 'List commands accept --limit and --all (auto-paginate); offset endpoints also take --offset, listFiles takes --cursor.',
+};
 
 function optionToSchema(flag: string, spec: OptSpec): SchemaOption {
   return {
@@ -46,6 +87,7 @@ export function buildSchema(table: Cmd[], version: string): SchemaDoc {
   return {
     name: 'cs',
     version,
+    conventions: CONVENTIONS,
     globalOptions: Object.entries(GLOBAL_OPTIONS).map(([f, s]) => optionToSchema(f, s)),
     commands: table
       .slice()

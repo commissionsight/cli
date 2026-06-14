@@ -224,13 +224,8 @@ function finishError(io: IO, err: unknown, json: boolean, quiet: boolean): numbe
     return code;
   }
   io.stderr(`error: ${env.error.message}\n`);
-  // Actionable hints.
-  if (env.error.status === 409 && env.error.code === 'period_exists') {
-    io.stderr('hint: retry with --replace to correct this period atomically\n');
-  }
-  if (env.error.status === 401 || env.error.status === 403) {
-    io.stderr("hint: check your token with 'cs auth status'\n");
-  }
+  // Single source of truth for the actionable hint (also in the JSON envelope).
+  if (env.error.hint) io.stderr(`hint: ${env.error.hint}\n`);
   if (err instanceof UsageError && err.candidates?.length) {
     io.stderr('candidates:\n');
     for (const c of err.candidates) io.stderr(`  ${c}\n`);

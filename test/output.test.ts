@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'bun:test';
 import { toCSV, RESULT_ROW_COLUMNS, CHARGEBACK_COLUMNS } from '../src/output/csv.js';
 import { ok, errEnvelope, deriveCode } from '../src/output/envelope.js';
-import { ApiError, UsageError } from '../src/errors.js';
+import { ApiError, UsageError, TimeoutError } from '../src/errors.js';
 import { runCli } from './helpers/cli.js';
 import { mockFetch } from './helpers/mock-fetch.js';
 
@@ -63,6 +63,28 @@ describe('JSON envelope', () => {
     if (!env.ok) {
       expect(env.error.status).toBe(409);
       expect(env.error.code).toBe('period_exists');
+    }
+  });
+
+  test('error envelope carries machine-readable hint + retriable', () => {
+    const conflict = errEnvelope(new ApiError(409, 'exists', { code: 'period_exists' }));
+    if (!conflict.ok) {
+      expect(conflict.error.hint).toContain('--replace');
+      expect(conflict.error.retriable).toBe(false);
+    }
+    const rate = errEnvelope(new ApiError(429, 'slow down', {}));
+    if (!rate.ok) expect(rate.error.retriable).toBe(true);
+    const server = errEnvelope(new ApiError(503, 'down', {}));
+    if (!server.ok) expect(server.error.retriable).toBe(true);
+    const auth = errEnvelope(new ApiError(401, 'nope', {}));
+    if (!auth.ok) {
+      expect(auth.error.retriable).toBe(false);
+      expect(auth.error.hint).toContain('COMMISSIONSIGHT_TOKEN');
+    }
+    const timeout = errEnvelope(new TimeoutError('timed out'));
+    if (!timeout.ok) {
+      expect(timeout.error.code).toBe('timeout');
+      expect(timeout.error.retriable).toBe(true);
     }
   });
   test('UsageError → usage_error code', () => {
