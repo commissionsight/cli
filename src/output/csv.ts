@@ -46,6 +46,21 @@ export const ATTRITION_COLUMNS = [
   'commissionAtRisk',
 ] as const;
 
+export const CUMULATIVE_COLUMNS = [
+  'period',
+  'memberCount',
+  'commissionOwed',
+  'commissionAtRisk',
+  'chargebackAmount',
+  'chargebackCount',
+  'owedEvaluated',
+  'owedTotal',
+  'owedCoverage',
+  'red',
+  'new',
+  'reappeared',
+] as const;
+
 export const COMPARISON_COLUMNS = [
   'memberRefId',
   'status',

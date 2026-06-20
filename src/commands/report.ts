@@ -15,6 +15,7 @@ import {
   ATTRITION_COLUMNS,
   CHARGEBACK_COLUMNS,
   COMPARISON_COLUMNS,
+  CUMULATIVE_COLUMNS,
 } from '../output/csv.js';
 import { UsageError } from '../errors.js';
 import { optStr, optBool, optNum } from '../util.js';
@@ -26,6 +27,7 @@ export function reportCommands(): Cmd[] {
   cover('compare', 'cs report compare');
   cover('attrition', 'cs report attrition');
   cover('attritionSeries', 'cs report attrition-series');
+  cover('cumulative', 'cs report cumulative');
   cover('dataQuality', 'cs report data-quality');
   cover('listChargebacks', 'cs report chargebacks');
 
@@ -117,6 +119,38 @@ export function reportCommands(): Cmd[] {
           return emitCSV(ctx.io, res.data as unknown as Record<string, unknown>[], ATTRITION_COLUMNS, optStr(parsed.options['output']), writeF);
         }
         return res.data;
+      },
+    },
+    {
+      path: ['report', 'cumulative'],
+      summary: 'Cumulative audit totals over a period range (owed, at-risk, chargebacks)',
+      options: {
+        from: { type: 'string', desc: 'From period YYYY-MM (inclusive; default all)', placeholder: '<YYYY-MM>' },
+        to: { type: 'string', desc: 'To period YYYY-MM (inclusive; default all)', placeholder: '<YYYY-MM>' },
+        carrier: { type: 'string', desc: 'Filter by carrier', placeholder: '<c>' },
+        // SDK 2.4.0's cumulative() accepts workspaceId (unlike the older report
+        // methods above), so a thin wrapper can faithfully expose it.
+        workspace: { type: 'string', desc: 'Scope to a workspace id', placeholder: '<id>' },
+        csv: { type: 'boolean', desc: 'Emit the per-period breakdown as CSV' },
+        output: { type: 'string', short: 'o', desc: 'CSV output file', placeholder: '<file>' },
+      },
+      async run(ctx, parsed) {
+        const from = optStr(parsed.options['from']);
+        const to = optStr(parsed.options['to']);
+        if (from) parsePeriod(from);
+        if (to) parsePeriod(to);
+        const carrier = optStr(parsed.options['carrier']);
+        const workspace = optStr(parsed.options['workspace']);
+        const res = await ctx.client().cumulative({
+          ...(from ? { from } : {}),
+          ...(to ? { to } : {}),
+          ...(carrier ? { carrierId: await resolveCarrier(ctx, carrier) } : {}),
+          ...(workspace ? { workspaceId: workspace } : {}),
+        });
+        if (optBool(parsed.options['csv']) && !ctx.globals.json) {
+          return emitCSV(ctx.io, res.byPeriod as unknown as Record<string, unknown>[], CUMULATIVE_COLUMNS, optStr(parsed.options['output']), writeF);
+        }
+        return res;
       },
     },
     {

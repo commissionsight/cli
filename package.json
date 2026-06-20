@@ -1,6 +1,6 @@
 {
   "name": "@commissionsight/cli",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Command-line interface for the CommissionSight API — auth, workspaces, and statement uploads for any carrier and period.",
   "keywords": [
     "commissionsight",
@@ -43,7 +43,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@commissionsight/sdk": "^2.3.0"
+    "@commissionsight/sdk": "^2.4.0"
   },
   "devDependencies": {
     "@types/bun": "^1.1.0",

@@ -5,7 +5,7 @@
     "": {
       "name": "@commissionsight/cli",
       "dependencies": {
-        "@commissionsight/sdk": "^2.3.0",
+        "@commissionsight/sdk": "^2.4.0",
       },
       "devDependencies": {
         "@types/bun": "^1.1.0",
@@ -15,7 +15,7 @@
     },
   },
   "packages": {
-    "@commissionsight/sdk": ["@commissionsight/sdk@2.3.0", "", {}, "sha512-koSdoysAvTL+DSk5UMYo77py23EHSsFNCBufHGNB7eGKBaKgHMJBD1jEn5EOO/KDfZ+5A5riMvZZkQfFBxpkEw=="],
+    "@commissionsight/sdk": ["@commissionsight/sdk@2.4.0", "", {}, "sha512-UWiG8Qa4AK4miN343rMSUUFUgsF709GTD6x+j4LoFzHUW4yHrT3c5kvP0xeeRhv6RzygDqWABF/LhzyryfInew=="],
 
     "@types/bun": ["@types/bun@1.3.14", "", { "dependencies": { "bun-types": "1.3.14" } }, "sha512-h1hFqFVcvAvD9j9K7ZW7vd82aSA+rTdznZa+5bwvCwqSB1jmmfLcbIWhOLx1/+boy/xmjgCs/OMUL8hRJSmnPw=="],
 
