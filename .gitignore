@@ -8,3 +8,16 @@ coverage/
 .npmrc
 .env
 .env.*
+
+# Internal planning / dev artifacts — never publish to the public repo
+*build-plan*
+*-plan.md
+*_plan.md
+*PLAN*.md
+*.internal.md
+*INTERNAL*
+NOTES.md
+*scratch*
+TODO.md
+*.draft.md
+ROADMAP.md
